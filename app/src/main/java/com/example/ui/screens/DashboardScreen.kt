@@ -63,6 +63,8 @@ fun DashboardScreen(
     val availableBalance by repository.availableBalance.collectAsState()
     val todayEarnings by repository.todayEarnings.collectAsState()
     val chartPoints by repository.chartPoints.collectAsState()
+    val livePingMs by repository.livePingMs.collectAsState()
+    val networkType by repository.networkType.collectAsState()
 
     // Request permission launcher
     val permissionLauncher = rememberLauncherForActivityResult(
@@ -249,11 +251,29 @@ fun DashboardScreen(
                             )
                         }
                         Spacer(modifier = Modifier.height(2.dp))
+                        val statusText = if (!isSessionActive) {
+                            "Paused Session"
+                        } else if (networkType == "None") {
+                            "Offline (No Internet)"
+                        } else if (livePingMs <= 0) {
+                            "Connecting ($networkType)..."
+                        } else {
+                            "Selling ($networkType) • ${livePingMs}ms"
+                        }
+
+                        val statusColor = if (!isSessionActive) {
+                            TextGray
+                        } else if (networkType == "None" || livePingMs <= 0) {
+                            Color.Red
+                        } else {
+                            NeonGreen
+                        }
+
                         Text(
-                            text = if (isSessionActive) "Active Session" else "Paused Session",
-                            color = if (isSessionActive) NeonGreen else TextGray,
+                            text = statusText,
+                            color = statusColor,
                             fontSize = 11.sp,
-                            fontWeight = FontWeight.Medium,
+                            fontWeight = FontWeight.Bold,
                             fontFamily = FontFamily.Monospace
                         )
                     }

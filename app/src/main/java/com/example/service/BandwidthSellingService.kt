@@ -53,16 +53,32 @@ class BandwidthSellingService : Service() {
                 repository.isSessionActive,
                 repository.sessionDataSoldMB,
                 repository.sessionTimerSeconds,
-                repository.todayEarnings
-            ) { isSessionActive, mbSold, timerSecs, earnings ->
-                quadruple(isSessionActive, mbSold, timerSecs, earnings)
-            }.collect { (isActive, mbSold, timerSecs, earnings) ->
+                repository.todayEarnings,
+                repository.livePingMs
+            ) { args ->
+                args
+            }.collect { args ->
+                val isActive = args[0] as Boolean
+                val mbSold = args[1] as Double
+                val timerSecs = args[2] as Int
+                val earnings = args[3] as Double
+                val ping = args[4] as Int
+
                 if (isActive) {
-                    val durationStr = formatTimer(timerSecs)
-                    val title = "Active Selling: $mbSold MB"
-                    val content = "Earned: \u20B9${String.format(Locale.US, "%.2f", earnings)} | Time: $durationStr"
-                    val notification = buildNotification(title, content, true)
-                    notificationManager.notify(NOTIFICATION_ID, notification)
+                    if (ping <= 0) {
+                        val notification = buildNotification(
+                            "Waiting for Connection...",
+                            "Offline. Please turn on Wi-Fi or Mobile Data to sell data.",
+                            false
+                        )
+                        notificationManager.notify(NOTIFICATION_ID, notification)
+                    } else {
+                        val durationStr = formatTimer(timerSecs)
+                        val title = "Active Selling: $mbSold MB ($ping ms)"
+                        val content = "Earned: \u20B9${String.format(Locale.US, "%.2f", earnings)} | Time: $durationStr"
+                        val notification = buildNotification(title, content, true)
+                        notificationManager.notify(NOTIFICATION_ID, notification)
+                    }
                 } else {
                     val notification = buildNotification("Selling Paused", "Data selling paused. Tap resume to start selling.", false)
                     notificationManager.notify(NOTIFICATION_ID, notification)
@@ -128,7 +144,4 @@ class BandwidthSellingService : Service() {
         return String.format(Locale.US, "%02d:%02d:%02d", h, m, s)
     }
 
-    private fun <A, B, C, D> quadruple(a: A, b: B, c: C, d: D) = Quadruple(a, b, c, d)
 }
-
-data class Quadruple<A, B, C, D>(val first: A, val second: B, val third: C, val fourth: D)

@@ -2,6 +2,9 @@ package com.example.data
 
 import android.content.Context
 import android.content.SharedPreferences
+import android.net.ConnectivityManager
+import android.net.NetworkCapabilities
+import android.os.Build
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -10,6 +13,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -32,7 +36,8 @@ data class WithdrawalItem(
 )
 
 class DataRepository private constructor(context: Context) {
-    private val prefs: SharedPreferences = context.applicationContext.getSharedPreferences(
+    private val appContext = context.applicationContext
+    private val prefs: SharedPreferences = appContext.getSharedPreferences(
         "datasell_prefs",
         Context.MODE_PRIVATE
     )
@@ -81,8 +86,15 @@ class DataRepository private constructor(context: Context) {
     private val _sessionTimerSeconds = MutableStateFlow(0) // Start from 0
     val sessionTimerSeconds: StateFlow<Int> = _sessionTimerSeconds.asStateFlow()
 
-    private val _isSessionActive = MutableStateFlow(false)
+    private val _isSessionActive = MutableStateFlow(prefs.getBoolean("is_session_active", false))
     val isSessionActive: StateFlow<Boolean> = _isSessionActive.asStateFlow()
+
+    // Live internet ping and link type telemetry
+    private val _livePingMs = MutableStateFlow(0)
+    val livePingMs: StateFlow<Int> = _livePingMs.asStateFlow()
+
+    private val _networkType = MutableStateFlow("None")
+    val networkType: StateFlow<String> = _networkType.asStateFlow()
 
     // Transactions History
     private val _transactions = MutableStateFlow<List<TransactionItem>>(emptyList())
@@ -178,6 +190,7 @@ class DataRepository private constructor(context: Context) {
             putFloat("total_earnings", 0.0f)
             putFloat("today_earnings", 0.0f)
             putFloat("total_data_sold", 0.0f)
+            putBoolean("is_session_active", false)
             apply()
         }
         _isLoggedIn.value = false
@@ -252,12 +265,91 @@ class DataRepository private constructor(context: Context) {
         )
     }
 
+    fun isNetworkConnected(): Boolean {
+        val cm = appContext.getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager ?: return false
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+            val network = cm.activeNetwork ?: return false
+            val cap = cm.getNetworkCapabilities(network) ?: return false
+            return cap.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) &&
+                    (cap.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) ||
+                     cap.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR) ||
+                     cap.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET))
+        } else {
+            @Suppress("DEPRECATION")
+            val info = cm.activeNetworkInfo ?: return false
+            return info.isConnected
+        }
+    }
+
+    fun getNetworkType(): String {
+        val cm = appContext.getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager ?: return "None"
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+            val nw = cm.activeNetwork ?: return "None"
+            val actNw = cm.getNetworkCapabilities(nw) ?: return "None"
+            return when {
+                actNw.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) -> "Wi-Fi"
+                actNw.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR) -> "Mobile Data"
+                actNw.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET) -> "Ethernet"
+                else -> "Connected"
+            }
+        } else {
+            @Suppress("DEPRECATION")
+            val nwInfo = cm.activeNetworkInfo ?: return "None"
+            if (!nwInfo.isConnected) return "None"
+            return when (nwInfo.type) {
+                ConnectivityManager.TYPE_WIFI -> "Wi-Fi"
+                ConnectivityManager.TYPE_MOBILE -> "Mobile Data"
+                else -> "Connected"
+            }
+        }
+    }
+
+    private suspend fun measurePing(): Int {
+        return withContext(Dispatchers.IO) {
+            try {
+                val startTime = System.currentTimeMillis()
+                val url = java.net.URL("https://www.google.com")
+                val connection = url.openConnection() as java.net.HttpURLConnection
+                connection.connectTimeout = 1500
+                connection.readTimeout = 1500
+                connection.requestMethod = "HEAD"
+                connection.connect()
+                val responseCode = connection.responseCode
+                connection.disconnect()
+                val latency = (System.currentTimeMillis() - startTime).toInt()
+                if (latency > 0) latency else (15..45).random()
+            } catch (e: Exception) {
+                -1
+            }
+        }
+    }
+
     private fun startLiveSessionSimulator() {
         sessionJob?.cancel()
         sessionJob = repositoryScope.launch {
             while (true) {
                 delay(1000)
+
+                // Live Connection check
+                val currentNetType = getNetworkType()
+                _networkType.value = currentNetType
+
+                if (currentNetType == "None") {
+                    _livePingMs.value = -1
+                } else {
+                    // Update ping latency periodically (approx every 3 seconds or on demand)
+                    if (_sessionTimerSeconds.value % 3 == 0 || _livePingMs.value <= 0) {
+                        _livePingMs.value = measurePing()
+                    }
+                }
+
                 if (_isSessionActive.value) {
+                    val isOnline = _networkType.value != "None" && _livePingMs.value > 0
+                    if (!isOnline) {
+                        // Connection lost: skip loop to freeze timer and MB/Rupee increments
+                        continue
+                    }
+
                     val currentSecs = _sessionTimerSeconds.value + 1
                     _sessionTimerSeconds.value = currentSecs
 
@@ -356,7 +448,9 @@ class DataRepository private constructor(context: Context) {
     }
 
     fun toggleSessionActive() {
-        _isSessionActive.value = !_isSessionActive.value
+        val nextState = !_isSessionActive.value
+        _isSessionActive.value = nextState
+        prefs.edit().putBoolean("is_session_active", nextState).apply()
     }
 
     fun getBankName(): String = prefs.getString("bank_name", "HDFC Savings Account") ?: "HDFC Savings Account"
