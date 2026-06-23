@@ -1,0 +1,74 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="128dp"
+    android:height="128dp"
+    android:viewportWidth="100"
+    android:viewportHeight="100">
+    
+    <!-- Deep Cyber Background Circle so the logo displays beautifully on all screens -->
+    <path
+        android:fillColor="#0A0F1D"
+        android:pathData="M 50, 50 m -46, 0 a 46,46 0 1,1 92,0 a 46,46 0 1,1 -92,0" />
+
+    <!-- External Neon Cyan/Blue circular border -->
+    <path
+        android:strokeColor="#00FFCC"
+        android:strokeWidth="1.8"
+        android:fillColor="#00000000"
+        android:pathData="M 50, 50 m -42, 0 a 42,42 0 1,1 84,0 a 42,42 0 1,1 -84,0" />
+
+    <!-- Innermost Neon Green circular border -->
+    <path
+        android:strokeColor="#00FF66"
+        android:strokeWidth="1"
+        android:fillColor="#00000000"
+        android:pathData="M 50, 50 m -38, 0 a 38,38 0 1,1 76,0 a 38,38 0 1,1 -76,0" />
+
+    <!-- Styled Digital letter 'D' -->
+    <path
+        android:strokeColor="#00FF66"
+        android:strokeWidth="4"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:fillColor="#00000000"
+        android:pathData="M 28,24 L 56,24 C 70,24 80,34 80,50 C 80,66 70,76 56,76 L 28,76 Z" />
+
+    <!-- Progress bars inside 'D' -->
+    <!-- Bar 1 (Left, Short) -->
+    <path
+        android:fillColor="#00FF66"
+        android:pathData="M 36,54 L 40,54 L 40,68 L 36,68 Z" />
+
+    <!-- Bar 2 (Middle, Medium) -->
+    <path
+        android:fillColor="#00FF66"
+        android:pathData="M 44,44 L 48,44 L 48,68 L 44,68 Z" />
+
+    <!-- Bar 3 (Right, Tall with Arrow top) -->
+    <path
+        android:fillColor="#00FF66"
+        android:pathData="M 52,36 L 56,36 L 56,68 L 52,68 Z" />
+        
+    <!-- Upward arrow head on top of Bar 3 -->
+    <path
+        android:fillColor="#00FF66"
+        android:strokeColor="#00FF66"
+        android:strokeWidth="1.0"
+        android:strokeLineJoin="round"
+        android:pathData="M 48,36 L 54,28 L 60,36 Z" />
+
+    <!-- Rupee symbol ₹ Badge in Neon Cyan -->
+    <!-- Circular background for the Rupee symbol -->
+    <path
+        android:fillColor="#00A86B"
+        android:strokeColor="#00FFCC"
+        android:strokeWidth="1.5"
+        android:pathData="M 72, 60 m -10, 0 a 10,10 0 1,1 20,0 a 10,10 0 1,1 -20,0" />
+
+    <!-- Rupee vector representation (₹) inside the badge -->
+    <path
+        android:strokeColor="#FFFFFF"
+        android:strokeWidth="1.5"
+        android:strokeLineCap="round"
+        android:pathData="M 68,56 L 76,56 M 68,59 L 75,59 M 72,56 C 68,56 68,64 72,64 L 76,64 M 71,62 L 76,67" />
+
+</vector>
