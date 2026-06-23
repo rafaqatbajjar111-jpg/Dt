@@ -1,0 +1,6 @@
+{
+  "name": "DataSell",
+  "description": "Premium Cyberpunk-themed fintech platform for selling mobile data and earning money in India, featuring real-time tracking, statistics, secure withdrawals, and verification system.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
