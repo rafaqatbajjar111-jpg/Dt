@@ -2,10 +2,12 @@ package com.example.ui.screens
 
 import android.widget.Toast
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -19,12 +21,14 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontFamily
@@ -33,6 +37,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.R
 import com.example.data.DataRepository
 import com.example.ui.theme.*
 
@@ -74,40 +79,14 @@ fun LoginScreen(
         ) {
             Spacer(modifier = Modifier.height(24.dp))
 
-            // Mini glowing Logo
-            Box(
-                modifier = Modifier.size(90.dp),
-                contentAlignment = Alignment.Center
-            ) {
-                Canvas(modifier = Modifier.size(80.dp)) {
-                    val w = size.width
-                    val h = size.height
-                    val path = Path().apply {
-                        moveTo(w * 0.2f, h * 0.1f)
-                        lineTo(w * 0.6f, h * 0.1f)
-                        cubicTo(w * 0.95f, h * 0.1f, w * 0.95f, h * 0.9f, w * 0.6f, h * 0.9f)
-                        lineTo(w * 0.2f, h * 0.9f)
-                        close()
-                    }
-                    drawPath(
-                        path = path,
-                        color = NeonGreen,
-                        style = Stroke(width = 3.dp.toPx())
-                    )
-                    // arrow inside D
-                    val arrow = Path().apply {
-                        moveTo(w * 0.4f, h * 0.7f)
-                        lineTo(w * 0.4f, h * 0.4f)
-                        lineTo(w * 0.3f, h * 0.4f)
-                        lineTo(w * 0.5f, h * 0.15f)
-                        lineTo(w * 0.7f, h * 0.4f)
-                        lineTo(w * 0.6f, h * 0.4f)
-                        lineTo(w * 0.6f, h * 0.7f)
-                        close()
-                    }
-                    drawPath(path = arrow, color = NeonGreen)
-                }
-            }
+            // Mini glowing Logo (using authentic brand PNG)
+            Image(
+                painter = painterResource(id = R.drawable.app_logo),
+                contentDescription = "Data Sell Logo",
+                modifier = Modifier
+                    .size(90.dp)
+                    .clip(CircleShape)
+            )
 
             Spacer(modifier = Modifier.height(16.dp))
 

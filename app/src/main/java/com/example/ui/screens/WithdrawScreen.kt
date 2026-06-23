@@ -2,7 +2,7 @@ package com.example.ui.screens
 
 import android.widget.Toast
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.*
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
@@ -922,23 +922,46 @@ fun WithdrawScreen(
                             Spacer(modifier = Modifier.height(24.dp))
 
                             // THE SLIDE TO PAY SLIDER WIDGET (CRITICAL MATCH)
-                            var dragOffset by remember { mutableStateOf(0f) }
+                            val coroutineScope = rememberCoroutineScope()
+                            val dragOffsetAnim = remember { Animatable(0f) }
                             val maxDragDistanceDp = 200.dp
                             val maxDragDistancePx = with(LocalDensity.current) { maxDragDistanceDp.toPx() }
                             var isSlideUnlocked by remember { mutableStateOf(false) }
 
+                            // Infinite transition for shimmer and glow animations on the fill line
+                            val sliderInfiniteTransition = rememberInfiniteTransition(label = "slider_glow")
+                            val sliderPulseOpacity by sliderInfiniteTransition.animateFloat(
+                                initialValue = 0.5f,
+                                targetValue = 1.0f,
+                                animationSpec = infiniteRepeatable(
+                                    animation = tween(1000, easing = LinearEasing),
+                                    repeatMode = RepeatMode.Reverse
+                                ),
+                                label = "slider_pulse"
+                            )
+                            val sliderShimmerOffset by sliderInfiniteTransition.animateFloat(
+                                initialValue = -200f,
+                                targetValue = 800f,
+                                animationSpec = infiniteRepeatable(
+                                    animation = tween(1500, easing = LinearEasing),
+                                    repeatMode = RepeatMode.Restart
+                                ),
+                                label = "slider_shimmer"
+                            )
+
                             // Smooth animated drag distance
-                            val dragOffsetDp = with(LocalDensity.current) { dragOffset.toDp() }
+                            val dragOffsetDp = with(LocalDensity.current) { dragOffsetAnim.value.toDp() }
 
                             Box(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .height(56.dp)
                                     .clip(RoundedCornerShape(28.dp))
-                                    .background(BorderGray),
+                                    .background(BorderGray)
+                                    .border(1.dp, NeonGreen.copy(alpha = 0.15f), RoundedCornerShape(28.dp)),
                                 contentAlignment = Alignment.CenterStart
                             ) {
-                                // Progressive fill track that follows the slider thumb
+                                // Progressive fill track that follows the slider thumb with glowing gradient + shimmer loading effect
                                 Box(
                                     modifier = Modifier
                                         .fillMaxHeight()
@@ -946,60 +969,79 @@ fun WithdrawScreen(
                                         .background(
                                             Brush.horizontalGradient(
                                                 colors = listOf(
-                                                    NeonGreen.copy(alpha = 0.15f),
-                                                    NeonGreen.copy(alpha = 0.6f)
-                                                )
+                                                    NeonGreen.copy(alpha = 0.12f),
+                                                    NeonGreen.copy(alpha = 0.7f * sliderPulseOpacity),
+                                                    Color.White.copy(alpha = 0.4f),
+                                                    NeonGreen.copy(alpha = 0.85f)
+                                                ),
+                                                startX = sliderShimmerOffset,
+                                                endX = sliderShimmerOffset + 300f
                                             )
                                         )
                                 )
 
-                                // Background instruction text helper
+                                // Background instruction text helper (fades out as slider moves forward)
+                                val textAlpha = (1f - (dragOffsetAnim.value / maxDragDistancePx)).coerceIn(0.1f, 0.7f)
                                 Box(
                                     modifier = Modifier.fillMaxSize(),
                                     contentAlignment = Alignment.Center
                                 ) {
                                     Text(
                                         text = "Slide to Pay ₹49",
-                                        color = TextWhite.copy(alpha = 0.7f),
+                                        color = TextWhite.copy(alpha = textAlpha),
                                         fontSize = 14.sp,
                                         fontWeight = FontWeight.Bold,
                                         fontFamily = FontFamily.Monospace
                                     )
                                 }
 
-                                // Interactive sliding handle button
+                                // Interactive sliding handle button (Green glowing orb with arrows)
                                 Box(
                                     modifier = Modifier
-                                        .offset { IntOffset(dragOffset.roundToInt(), 0) }
+                                        .offset { IntOffset(dragOffsetAnim.value.roundToInt(), 0) }
                                         .size(48.dp)
                                         .padding(4.dp)
                                         .clip(CircleShape)
-                                        .background(NeonGreen)
+                                        .background(
+                                            Brush.radialGradient(
+                                                colors = listOf(NeonGreen, NeonGreen.copy(alpha = 0.8f))
+                                            )
+                                        )
                                         .pointerInput(isSlideUnlocked) {
                                             if (!isSlideUnlocked) {
                                                 detectDragGestures(
                                                     onDragEnd = {
-                                                        if (dragOffset >= maxDragDistancePx * 0.85f) {
-                                                            // Unlocked complete!
-                                                            dragOffset = maxDragDistancePx
-                                                            isSlideUnlocked = true
-                                                            showVerificationSheet = false
-                                                            
-                                                            // Trigger success withdrawal
-                                                            val amountVal = withdrawAmountStr.toDoubleOrNull() ?: 100.0
-                                                            val bName = if (withdrawalMethod == "BANK") selectedBank else "UPI ($upiId)"
-                                                            repository.triggerVerifyHumanSuccess(amountVal, bName)
-                                                            
-                                                            Toast.makeText(context, "Slide Confirmed! Human verification complete. Withdrawal initiated successfully!", Toast.LENGTH_LONG).show()
-                                                            withdrawAmountStr = ""
-                                                        } else {
-                                                            // Quick reset spring
-                                                            dragOffset = 0f
+                                                        coroutineScope.launch {
+                                                            if (dragOffsetAnim.value >= maxDragDistancePx * 0.82f) {
+                                                                // Unlocked complete! Animate smoothly to absolute end
+                                                                dragOffsetAnim.animateTo(maxDragDistancePx, tween(150))
+                                                                isSlideUnlocked = true
+                                                                showVerificationSheet = false
+                                                                
+                                                                // Trigger success withdrawal
+                                                                val amountVal = withdrawAmountStr.toDoubleOrNull() ?: 100.0
+                                                                val bName = if (withdrawalMethod == "BANK") selectedBank else "UPI ($upiId)"
+                                                                repository.triggerVerifyHumanSuccess(amountVal, bName)
+                                                                
+                                                                Toast.makeText(context, "Slide Confirmed! Human verification complete. Withdrawal initiated successfully!", Toast.LENGTH_LONG).show()
+                                                                withdrawAmountStr = ""
+                                                            } else {
+                                                                // Quick beautiful spring reset bounce
+                                                                dragOffsetAnim.animateTo(
+                                                                    targetValue = 0f,
+                                                                    animationSpec = spring(
+                                                                        dampingRatio = Spring.DampingRatioMediumBouncy,
+                                                                        stiffness = Spring.StiffnessMediumLow
+                                                                    )
+                                                                )
+                                                            }
                                                         }
                                                     },
                                                     onDrag = { change, dragAmount ->
                                                         change.consume()
-                                                        dragOffset = (dragOffset + dragAmount.x).coerceIn(0f, maxDragDistancePx)
+                                                        coroutineScope.launch {
+                                                            dragOffsetAnim.snapTo((dragOffsetAnim.value + dragAmount.x).coerceIn(0f, maxDragDistancePx))
+                                                        }
                                                     }
                                                 )
                                             }
@@ -1018,7 +1060,7 @@ fun WithdrawScreen(
                                 Icon(
                                     imageVector = Icons.Default.Lock,
                                     contentDescription = "🔒",
-                                    tint = TextGray,
+                                    tint = if (isSlideUnlocked) NeonGreen else TextGray,
                                     modifier = Modifier
                                         .align(Alignment.CenterEnd)
                                         .padding(end = 16.dp)

@@ -2,6 +2,7 @@ package com.example.ui.screens
 
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
@@ -26,6 +27,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontFamily
@@ -34,6 +36,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.R
 import com.example.ui.theme.*
 import kotlinx.coroutines.delay
 
@@ -97,74 +100,37 @@ fun SplashScreen(
         ) {
             // Logo Container with floating surrounding elements
             Box(
-                modifier = Modifier
-                    .size(240.dp)
-                    .rotate(rotateLogo),
+                modifier = Modifier.size(240.dp),
                 contentAlignment = Alignment.Center
             ) {
                 // Outer rotating cybernetic ring
-                Canvas(modifier = Modifier.size(190.dp)) {
-                    drawArc(
-                        brush = Brush.sweepGradient(listOf(NeonGreen, NeonPurple, NeonGreen)),
-                        startAngle = 0f,
-                        sweepAngle = 360f,
-                        useCenter = false,
-                        style = Stroke(width = 1.5.dp.toPx())
-                    )
+                Box(
+                    modifier = Modifier
+                        .size(190.dp)
+                        .rotate(rotateLogo),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Canvas(modifier = Modifier.fillMaxSize()) {
+                        drawArc(
+                            brush = Brush.sweepGradient(listOf(NeonGreen, NeonPurple, NeonGreen)),
+                            startAngle = 0f,
+                            sweepAngle = 360f,
+                            useCenter = false,
+                            style = Stroke(width = 1.5.dp.toPx())
+                        )
+                    }
                 }
 
-                // Core logo - Glowing 3D-style D with inner upward chart arrows
-                Canvas(modifier = Modifier.size(110.dp)) {
-                    val w = size.width
-                    val h = size.height
+                // Core logo - Genuine brand logo image (PNG format, remains stable & perfectly legible)
+                Image(
+                    painter = painterResource(id = R.drawable.app_logo),
+                    contentDescription = "Data Sell Logo",
+                    modifier = Modifier
+                        .size(140.dp)
+                        .clip(CircleShape)
+                )
 
-                    // Draw letter 'D' path outline
-                    val path = Path().apply {
-                        moveTo(w * 0.2f, h * 0.1f)
-                        lineTo(w * 0.6f, h * 0.1f)
-                        cubicTo(w * 0.95f, h * 0.1f, w * 0.95f, h * 0.9f, w * 0.6f, h * 0.9f)
-                        lineTo(w * 0.2f, h * 0.9f)
-                        close()
-                    }
-                    drawPath(
-                        path = path,
-                        brush = Brush.linearGradient(listOf(NeonGreen, NeonGreenDark)),
-                        style = Stroke(width = 4.dp.toPx())
-                    )
-
-                    // Draw the upward arrows inside the D
-                    // Left bar of bar chart
-                    drawRect(
-                        color = NeonGreen,
-                        topLeft = Offset(w * 0.35f, h * 0.55f),
-                        size = Size(w * 0.08f, h * 0.25f)
-                    )
-                    // Middle bar of bar chart
-                    drawRect(
-                        color = NeonGreen,
-                        topLeft = Offset(w * 0.46f, h * 0.42f),
-                        size = Size(w * 0.08f, h * 0.38f)
-                    )
-                    // Right bar (with upward arrow head)
-                    drawRect(
-                        color = NeonGreen,
-                        topLeft = Offset(w * 0.57f, h * 0.3f),
-                        size = Size(w * 0.08f, h * 0.5f)
-                    )
-                    // Arrow head on top of right bar
-                    val arrowHead = Path().apply {
-                        moveTo(w * 0.51f, h * 0.3f)
-                        lineTo(w * 0.61f, h * 0.15f)
-                        lineTo(w * 0.71f, h * 0.3f)
-                        close()
-                    }
-                    drawPath(
-                        path = arrowHead,
-                        color = NeonGreen
-                    )
-                }
-
-                // Floating Icons surrounding the logo
+                // Floating Icons surrounding the logo (placed on the stable container)
                 // Top-Left: WiFi Icon
                 FloatingCircleIcon(
                     icon = Icons.Default.Wifi,
@@ -175,7 +141,7 @@ fun SplashScreen(
                         .offset(x = 10.dp, y = (float1 + 10).dp)
                 )
 
-                // Top-Right: Phone icon simulated/represented via cellular icon
+                // Top-Right: Cellular Icon
                 FloatingCircleIcon(
                     icon = Icons.Default.SignalCellularAlt,
                     backgroundColor = CyberDarkCard,
