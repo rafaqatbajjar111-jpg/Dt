@@ -29,6 +29,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.data.DataRepository
 import com.example.ui.theme.*
 import java.util.Locale
 
@@ -36,6 +37,7 @@ import java.util.Locale
 @Composable
 fun InfoDocScreen(
     docType: String,
+    repository: DataRepository,
     onBack: () -> Unit
 ) {
     val context = LocalContext.current
@@ -46,6 +48,8 @@ fun InfoDocScreen(
         "TERMS" -> "TERMS & CONDITIONS"
         "SUPPORT" -> "HELP & SUPPORT"
         "ABOUT" -> "ABOUT US"
+        "PERSONAL_INFO" -> "PERSONAL DETAILS"
+        "PAYMENT_INFO" -> "PAYMENT DETAILS"
         else -> "DOCUMENT"
     }
 
@@ -54,6 +58,8 @@ fun InfoDocScreen(
         "TERMS" -> Icons.Default.Gavel
         "SUPPORT" -> Icons.Default.SupportAgent
         "ABOUT" -> Icons.Default.Info
+        "PERSONAL_INFO" -> Icons.Default.Person
+        "PAYMENT_INFO" -> Icons.Default.AccountBalance
         else -> Icons.Default.Description
     }
 
@@ -107,6 +113,8 @@ fun InfoDocScreen(
                 "TERMS" -> TermsAndConditionsContent()
                 "SUPPORT" -> HelpAndSupportContent()
                 "ABOUT" -> AboutUsContent()
+                "PERSONAL_INFO" -> PersonalInfoContent(repository)
+                "PAYMENT_INFO" -> BankDetailsContent(repository)
                 else -> {
                     Text("No document segment matched.", color = TextGray)
                 }
@@ -378,7 +386,6 @@ fun AboutUsContent() {
             modifier = Modifier
                 .fillMaxWidth()
                 .clip(RoundedCornerShape(8.dp))
-                .border(1.dp, NeonGreen, RoundedCornerShape(8.dp))
                 .background(NeonGreen.copy(alpha = 0.05f))
                 .padding(16.dp),
             contentAlignment = Alignment.Center
@@ -417,7 +424,6 @@ fun InfoHeroHeader(
                     listOf(CyberDarkNavy, CyberBlack)
                 )
             )
-            .border(1.dp, BorderGray, RoundedCornerShape(12.dp))
             .padding(16.dp)
     ) {
         Column {
@@ -460,7 +466,6 @@ fun InfoDocCard(
                 .fillMaxWidth()
                 .clip(RoundedCornerShape(8.dp))
                 .background(CyberDarkCard)
-                .border(1.dp, BorderGray, RoundedCornerShape(8.dp))
                 .padding(12.dp)
         ) {
             Column {
@@ -482,7 +487,6 @@ fun FAQCard(
             .fillMaxWidth()
             .clip(RoundedCornerShape(8.dp))
             .background(CyberDarkCard)
-            .border(1.dp, if (expanded) NeonGreen else BorderGray, RoundedCornerShape(8.dp))
             .clickable { expanded = !expanded }
             .padding(12.dp)
     ) {
@@ -521,6 +525,171 @@ fun FAQCard(
                     fontFamily = FontFamily.Monospace,
                     lineHeight = 16.sp
                 )
+            }
+        }
+    }
+}
+
+@Composable
+fun PersonalInfoContent(repository: DataRepository) {
+    val context = LocalContext.current
+    val currentName by repository.currentUserName.collectAsState()
+    val currentPhone by repository.currentUserPhone.collectAsState()
+    val currentEmail by repository.currentUserEmail.collectAsState()
+
+    var name by remember(currentName) { mutableStateOf(currentName) }
+    var phone by remember(currentPhone) { mutableStateOf(currentPhone) }
+
+    Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        InfoHeroHeader(
+            title = "PROFILE ENCRYPTION KEY",
+            subtitle = "Verify and customize your seller profile values."
+        )
+
+        InfoDocCard(title = "Node Identity values") {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                OutlinedTextField(
+                    value = name,
+                    onValueChange = { name = it },
+                    label = { Text("Seller Name", color = TextGray) },
+                    textStyle = androidx.compose.ui.text.TextStyle(color = TextWhite, fontFamily = FontFamily.Monospace),
+                    colors = OutlinedTextFieldDefaults.colors(
+                        focusedBorderColor = NeonGreen,
+                        unfocusedBorderColor = BorderGray,
+                        focusedLabelColor = NeonGreen,
+                        unfocusedLabelColor = TextGray
+                    ),
+                    modifier = Modifier.fillMaxWidth()
+                )
+
+                OutlinedTextField(
+                    value = phone,
+                    onValueChange = { phone = it },
+                    label = { Text("Contact Number", color = TextGray) },
+                    textStyle = androidx.compose.ui.text.TextStyle(color = TextWhite, fontFamily = FontFamily.Monospace),
+                    colors = OutlinedTextFieldDefaults.colors(
+                        focusedBorderColor = NeonGreen,
+                        unfocusedBorderColor = BorderGray,
+                        focusedLabelColor = NeonGreen,
+                        unfocusedLabelColor = TextGray
+                    ),
+                    modifier = Modifier.fillMaxWidth()
+                )
+
+                OutlinedTextField(
+                    value = currentEmail.ifEmpty { "unlinked_guest@node.net" },
+                    onValueChange = {},
+                    enabled = false,
+                    label = { Text("System Email (Read-Only)", color = TextGray) },
+                    textStyle = androidx.compose.ui.text.TextStyle(color = TextGray, fontFamily = FontFamily.Monospace),
+                    modifier = Modifier.fillMaxWidth()
+                )
+
+                Spacer(modifier = Modifier.height(8.dp))
+
+                Button(
+                    onClick = {
+                        if (name.trim().isEmpty()) {
+                            Toast.makeText(context, "Seller Name cannot be empty!", Toast.LENGTH_SHORT).show()
+                        } else {
+                            repository.updateProfile(name, phone)
+                            Toast.makeText(context, "Profile protocols compiled successfully!", Toast.LENGTH_SHORT).show()
+                        }
+                    },
+                    colors = ButtonDefaults.buttonColors(containerColor = NeonGreen, contentColor = CyberBlack),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(48.dp),
+                    shape = RoundedCornerShape(8.dp)
+                ) {
+                    Text("SAVE PROFILE DETAILS", fontWeight = FontWeight.Bold, fontFamily = FontFamily.Monospace)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun BankDetailsContent(repository: DataRepository) {
+    val context = LocalContext.current
+    
+    val savedBankName = remember { repository.getBankName() }
+    val savedAccount = remember { repository.getBankAccount() }
+    val savedIfsc = remember { repository.getBankIfsc() }
+
+    var bankName by remember { mutableStateOf(savedBankName) }
+    var accountNum by remember { mutableStateOf(savedAccount) }
+    var ifscCode by remember { mutableStateOf(savedIfsc) }
+
+    Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        InfoHeroHeader(
+            title = "PAYMENT ENCRYPTION LOCK",
+            subtitle = "Configure your official withdrawal bank accounts."
+        )
+
+        InfoDocCard(title = "Withdrawal Accounts configuration") {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                OutlinedTextField(
+                    value = bankName,
+                    onValueChange = { bankName = it },
+                    label = { Text("Bank Name", color = TextGray) },
+                    textStyle = androidx.compose.ui.text.TextStyle(color = TextWhite, fontFamily = FontFamily.Monospace),
+                    colors = OutlinedTextFieldDefaults.colors(
+                        focusedBorderColor = NeonPurple,
+                        unfocusedBorderColor = BorderGray,
+                        focusedLabelColor = NeonPurple,
+                        unfocusedLabelColor = TextGray
+                    ),
+                    modifier = Modifier.fillMaxWidth()
+                )
+
+                OutlinedTextField(
+                    value = accountNum,
+                    onValueChange = { accountNum = it },
+                    label = { Text("Account Number", color = TextGray) },
+                    textStyle = androidx.compose.ui.text.TextStyle(color = TextWhite, fontFamily = FontFamily.Monospace),
+                    colors = OutlinedTextFieldDefaults.colors(
+                        focusedBorderColor = NeonPurple,
+                        unfocusedBorderColor = BorderGray,
+                        focusedLabelColor = NeonPurple,
+                        unfocusedLabelColor = TextGray
+                    ),
+                    modifier = Modifier.fillMaxWidth()
+                )
+
+                OutlinedTextField(
+                    value = ifscCode,
+                    onValueChange = { ifscCode = it },
+                    label = { Text("Bank IFSC Code", color = TextGray) },
+                    textStyle = androidx.compose.ui.text.TextStyle(color = TextWhite, fontFamily = FontFamily.Monospace),
+                    colors = OutlinedTextFieldDefaults.colors(
+                        focusedBorderColor = NeonPurple,
+                        unfocusedBorderColor = BorderGray,
+                        focusedLabelColor = NeonPurple,
+                        unfocusedLabelColor = TextGray
+                    ),
+                    modifier = Modifier.fillMaxWidth()
+                )
+
+                Spacer(modifier = Modifier.height(8.dp))
+
+                Button(
+                    onClick = {
+                        if (bankName.trim().isEmpty() || accountNum.trim().isEmpty() || ifscCode.trim().isEmpty()) {
+                            Toast.makeText(context, "All parameters must be specified for decryption!", Toast.LENGTH_SHORT).show()
+                        } else {
+                            repository.saveBankDetails(bankName, accountNum, ifscCode)
+                            Toast.makeText(context, "Withdrawal protocols locked securely!", Toast.LENGTH_SHORT).show()
+                        }
+                    },
+                    colors = ButtonDefaults.buttonColors(containerColor = NeonPurple, contentColor = TextWhite),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(48.dp),
+                    shape = RoundedCornerShape(8.dp)
+                ) {
+                    Text("SAVE PAYMENT PROTOCOLS", fontWeight = FontWeight.Bold, fontFamily = FontFamily.Monospace)
+                }
             }
         }
     }

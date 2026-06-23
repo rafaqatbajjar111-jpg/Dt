@@ -47,6 +47,7 @@ fun HistoryScreen(
     val transactions by repository.transactions.collectAsState()
     val totalDataSoldAllTime by repository.totalDataSoldAllTime.collectAsState()
     val availableBalance by repository.availableBalance.collectAsState()
+    val totalEarnings by repository.totalEarnings.collectAsState()
 
     // Filter state
     var activeFilter by remember { mutableStateOf("All") } // "All", "Data Sold", "Earnings"
@@ -175,7 +176,7 @@ fun HistoryScreen(
                         }
                         Spacer(modifier = Modifier.height(10.dp))
                         Text(
-                            text = String.format(Locale.US, "₹%.2f", availableBalance + 1000.0), // Mocked high total
+                            text = String.format(Locale.US, "₹%.2f", totalEarnings), // Real cumulative
                             color = NeonPurpleLight,
                             fontSize = 20.sp,
                             fontWeight = FontWeight.Black,
@@ -205,12 +206,7 @@ fun HistoryScreen(
                             Box(
                                 modifier = Modifier
                                     .clip(RoundedCornerShape(20.dp))
-                                    .background(if (isActive) NeonGreen else Color.Transparent)
-                                    .border(
-                                        1.dp,
-                                        if (isActive) NeonGreen else BorderGray,
-                                        RoundedCornerShape(20.dp)
-                                    )
+                                    .background(if (isActive) NeonGreen else CyberDarkCard)
                                     .clickable { activeFilter = tab }
                                     .padding(vertical = 6.dp, horizontal = 12.dp)
                             ) {
@@ -272,7 +268,6 @@ fun HistoryScreen(
                     modifier = Modifier
                         .fillMaxWidth()
                         .clip(RoundedCornerShape(10.dp))
-                        .border(1.dp, BorderGray, RoundedCornerShape(10.dp))
                         .background(CyberDarkCard)
                         .clickable { Toast.makeText(context, "Transaction ${tx.id} confirmed on local nodes.", Toast.LENGTH_SHORT).show() }
                         .padding(12.dp),

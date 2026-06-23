@@ -1,6 +1,10 @@
 package com.example.ui.screens
 
+import android.content.Intent
+import android.os.Build
 import android.widget.Toast
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -20,6 +24,8 @@ import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material.icons.filled.SignalCellularAlt
 import androidx.compose.material.icons.filled.TrendingUp
 import androidx.compose.material.icons.filled.Wifi
+import androidx.compose.material.icons.filled.PlayCircleFilled
+import androidx.compose.material.icons.filled.PauseCircleFilled
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -37,6 +43,7 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.service.BandwidthSellingService
 import com.example.data.DataRepository
 import com.example.ui.theme.*
 import java.util.Locale
@@ -56,6 +63,59 @@ fun DashboardScreen(
     val availableBalance by repository.availableBalance.collectAsState()
     val todayEarnings by repository.todayEarnings.collectAsState()
     val chartPoints by repository.chartPoints.collectAsState()
+
+    // Request permission launcher
+    val permissionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestPermission()
+    ) { isGranted ->
+        if (isGranted) {
+            repository.toggleSessionActive()
+            val serviceIntent = Intent(context, BandwidthSellingService::class.java)
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                context.startForegroundService(serviceIntent)
+            } else {
+                context.startService(serviceIntent)
+            }
+            Toast.makeText(context, "Node connected! Background telemetry initialized.", Toast.LENGTH_SHORT).show()
+        } else {
+            Toast.makeText(context, "Notifications permission is required to sell in background!", Toast.LENGTH_LONG).show()
+        }
+    }
+
+    fun handleStartSellingToggle() {
+        if (isSessionActive) {
+            // Stop selling
+            repository.toggleSessionActive()
+            context.stopService(Intent(context, BandwidthSellingService::class.java))
+            Toast.makeText(context, "Data selling paused.", Toast.LENGTH_SHORT).show()
+        } else {
+            // Start selling
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                val hasPermission = androidx.core.content.ContextCompat.checkSelfPermission(
+                    context,
+                    android.Manifest.permission.POST_NOTIFICATIONS
+                ) == android.content.pm.PackageManager.PERMISSION_GRANTED
+
+                if (hasPermission) {
+                    repository.toggleSessionActive()
+                    val serviceIntent = Intent(context, BandwidthSellingService::class.java)
+                    context.startForegroundService(serviceIntent)
+                    Toast.makeText(context, "Node connected! Background telemetry initialized.", Toast.LENGTH_SHORT).show()
+                } else {
+                    permissionLauncher.launch(android.Manifest.permission.POST_NOTIFICATIONS)
+                }
+            } else {
+                repository.toggleSessionActive()
+                val serviceIntent = Intent(context, BandwidthSellingService::class.java)
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                    context.startForegroundService(serviceIntent)
+                } else {
+                    context.startService(serviceIntent)
+                }
+                Toast.makeText(context, "Node connected! Background telemetry initialized.", Toast.LENGTH_SHORT).show()
+            }
+        }
+    }
 
     fun formatTimer(seconds: Int): String {
         val h = seconds / 3600
@@ -79,26 +139,6 @@ fun DashboardScreen(
                     fontSize = 20.sp,
                     fontFamily = FontFamily.Monospace
                 )
-            },
-            navigationIcon = {
-                IconButton(onClick = { Toast.makeText(context, "System Shell activated. Secure connection established.", Toast.LENGTH_SHORT).show() }) {
-                    Icon(imageVector = Icons.Default.Menu, contentDescription = "Menu", tint = NeonGreen)
-                }
-            },
-            actions = {
-                IconButton(onClick = { Toast.makeText(context, "All cloud nodes secure. Earning multiplier active.", Toast.LENGTH_SHORT).show() }) {
-                    Box {
-                        Icon(imageVector = Icons.Default.Notifications, contentDescription = "Notifications", tint = TextWhite)
-                        // Notification Green Badge
-                        Box(
-                            modifier = Modifier
-                                .size(8.dp)
-                                .clip(CircleShape)
-                                .background(NeonGreen)
-                                .align(Alignment.TopEnd)
-                        )
-                    }
-                }
             },
             colors = TopAppBarDefaults.centerAlignedTopAppBarColors(containerColor = CyberBlack)
         )
@@ -220,6 +260,39 @@ fun DashboardScreen(
                 }
             }
 
+            Spacer(modifier = Modifier.height(4.dp))
+
+            Button(
+                onClick = { handleStartSellingToggle() },
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = if (isSessionActive) Color.Red.copy(alpha = 0.85f) else NeonGreen,
+                    contentColor = if (isSessionActive) TextWhite else CyberBlack
+                ),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(52.dp)
+                    .clip(RoundedCornerShape(8.dp))
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.Center
+                ) {
+                    Icon(
+                        imageVector = if (isSessionActive) Icons.Default.PauseCircleFilled else Icons.Default.PlayCircleFilled,
+                        contentDescription = null,
+                        modifier = Modifier.size(20.dp)
+                    )
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text(
+                        text = if (isSessionActive) "STOP SELLING DATA" else "START SELLING DATA",
+                        fontWeight = FontWeight.Black,
+                        fontSize = 15.sp,
+                        fontFamily = FontFamily.Monospace,
+                        letterSpacing = 1.sp
+                    )
+                }
+            }
+
             // Two state widgets side-by-side: Today vs Accumulated
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -291,7 +364,6 @@ fun DashboardScreen(
                 modifier = Modifier
                     .fillMaxWidth()
                     .clip(RoundedCornerShape(12.dp))
-                    .border(1.dp, BorderGray, RoundedCornerShape(12.dp))
                     .background(
                         Brush.linearGradient(
                             colors = listOf(CyberDarkNavy, CyberDarkCard),
@@ -443,7 +515,7 @@ fun DashboardScreen(
                     }
 
                     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.clickable {
-                        repository.toggleSessionActive()
+                        handleStartSellingToggle()
                     }) {
                         Icon(
                             imageVector = Icons.Default.Wifi,

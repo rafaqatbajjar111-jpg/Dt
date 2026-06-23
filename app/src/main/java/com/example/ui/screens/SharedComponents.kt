@@ -32,8 +32,8 @@ import com.example.ui.theme.*
 @Composable
 fun CyberCard(
     modifier: Modifier = Modifier,
-    borderColor: Color = NeonGreen,
-    borderWidth: Dp = 1.dp,
+    borderColor: Color = Color.Transparent,
+    borderWidth: Dp = 0.dp,
     backgroundColor: Color = CyberDarkCard,
     content: @Composable ColumnScope.() -> Unit
 ) {
@@ -41,7 +41,6 @@ fun CyberCard(
         modifier = modifier
             .clip(RoundedCornerShape(12.dp))
             .background(backgroundColor)
-            .border(borderWidth, borderColor, RoundedCornerShape(12.dp))
             .padding(16.dp),
         content = content
     )
@@ -52,32 +51,14 @@ fun CyberCardGradient(
     modifier: Modifier = Modifier,
     startColor: Color = NeonGreen,
     endColor: Color = NeonPurple,
-    borderWidth: Dp = 1.dp,
+    borderWidth: Dp = 0.dp,
     backgroundColor: Color = CyberDarkCard,
     content: @Composable ColumnScope.() -> Unit
 ) {
-    val infiniteTransition = rememberInfiniteTransition(label = "border")
-    val animOffset by infiniteTransition.animateFloat(
-        initialValue = 0f,
-        targetValue = 1000f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(4000, easing = LinearEasing),
-            repeatMode = RepeatMode.Restart
-        ),
-        label = "border"
-    )
-
-    val gradientBrush = Brush.horizontalGradient(
-        colors = listOf(startColor, endColor, startColor),
-        startX = animOffset,
-        endX = animOffset + 500f
-    )
-
     Column(
         modifier = modifier
             .clip(RoundedCornerShape(14.dp))
             .background(backgroundColor)
-            .border(borderWidth, gradientBrush, RoundedCornerShape(14.dp))
             .padding(16.dp),
         content = content
     )

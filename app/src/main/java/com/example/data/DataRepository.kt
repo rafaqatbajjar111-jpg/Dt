@@ -81,7 +81,7 @@ class DataRepository private constructor(context: Context) {
     private val _sessionTimerSeconds = MutableStateFlow(0) // Start from 0
     val sessionTimerSeconds: StateFlow<Int> = _sessionTimerSeconds.asStateFlow()
 
-    private val _isSessionActive = MutableStateFlow(true)
+    private val _isSessionActive = MutableStateFlow(false)
     val isSessionActive: StateFlow<Boolean> = _isSessionActive.asStateFlow()
 
     // Transactions History
@@ -357,5 +357,28 @@ class DataRepository private constructor(context: Context) {
 
     fun toggleSessionActive() {
         _isSessionActive.value = !_isSessionActive.value
+    }
+
+    fun getBankName(): String = prefs.getString("bank_name", "HDFC Savings Account") ?: "HDFC Savings Account"
+    fun getBankAccount(): String = prefs.getString("bank_account", "9982736182903") ?: "9982736182903"
+    fun getBankIfsc(): String = prefs.getString("bank_ifsc", "HDFC0000213") ?: "HDFC0000213"
+
+    fun saveBankDetails(bankName: String, account: String, ifsc: String) {
+        prefs.edit().apply {
+            putString("bank_name", bankName)
+            putString("bank_account", account)
+            putString("bank_ifsc", ifsc)
+            apply()
+        }
+    }
+
+    fun updateProfile(name: String, phone: String) {
+        _currentUserName.value = name
+        _currentUserPhone.value = phone
+        prefs.edit().apply {
+            putString("user_name", name)
+            putString("user_phone", phone)
+            apply()
+        }
     }
 }

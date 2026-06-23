@@ -62,11 +62,6 @@ fun ProfileScreen(
                         fontFamily = FontFamily.Monospace
                     )
                 },
-                actions = {
-                    IconButton(onClick = { Toast.makeText(context, "Hyper encrypted global configuration panel.", Toast.LENGTH_SHORT).show() }) {
-                        Icon(imageVector = Icons.Default.Settings, contentDescription = "Settings", tint = TextWhite)
-                    }
-                },
                 colors = TopAppBarDefaults.centerAlignedTopAppBarColors(containerColor = CyberBlack)
             )
 
@@ -89,8 +84,7 @@ fun ProfileScreen(
                         modifier = Modifier
                             .size(68.dp)
                             .clip(CircleShape)
-                            .background(CyberDarkCard)
-                            .border(2.dp, NeonGreen, CircleShape),
+                            .background(CyberDarkCard),
                         contentAlignment = Alignment.Center
                     ) {
                         Icon(
@@ -172,7 +166,7 @@ fun ProfileScreen(
                         }
                         Spacer(modifier = Modifier.height(4.dp))
                         Text(
-                            text = String.format(Locale.US, "₹%.2f", totalEarnings + 1000.0), // Mocked cumulative
+                            text = String.format(Locale.US, "₹%.2f", totalEarnings), // Dynamic cumulative
                             color = NeonGreen,
                             fontSize = 14.sp,
                             fontWeight = FontWeight.Black,
@@ -233,7 +227,6 @@ fun ProfileScreen(
                 modifier = Modifier
                     .fillMaxWidth()
                     .clip(RoundedCornerShape(12.dp))
-                    .border(1.dp, BorderGray, RoundedCornerShape(12.dp))
                     .background(
                         Brush.horizontalGradient(
                             listOf(CyberDarkCard, CyberDarkNavy)
@@ -287,7 +280,7 @@ fun ProfileScreen(
 
                     Box(
                         modifier = Modifier
-                            .border(1.dp, NeonGreen, RoundedCornerShape(20.dp))
+                            .background(CyberBlack, RoundedCornerShape(20.dp))
                             .clickable {
                                 Toast.makeText(context, "Premium protocols initializing. Boost active.", Toast.LENGTH_SHORT).show()
                             }
@@ -310,13 +303,13 @@ fun ProfileScreen(
                     icon = Icons.Default.Person,
                     title = "Personal Information",
                     subtitle = "View and update your personal details",
-                    onClick = { Toast.makeText(context, "Personal decryptions authorized.", Toast.LENGTH_SHORT).show() }
+                    onClick = { activeDocType = "PERSONAL_INFO" }
                 )
                 ProfileMenuItem(
                     icon = Icons.Default.AccountBalance,
                     title = "Bank & Payment Details",
                     subtitle = "Manage your bank accounts",
-                    onClick = { Toast.makeText(context, "Redirecting to Payment panel.", Toast.LENGTH_SHORT).show() }
+                    onClick = { activeDocType = "PAYMENT_INFO" }
                 )
                 ProfileMenuItem(
                     icon = Icons.Default.Download,
@@ -415,7 +408,7 @@ fun ProfileScreen(
 
                     Box(
                         modifier = Modifier
-                            .border(1.dp, NeonGreen, RoundedCornerShape(8.dp))
+                            .background(CyberBlack, RoundedCornerShape(8.dp))
                             .clickable {
                                 activeDocType = "SUPPORT"
                             }
@@ -450,6 +443,7 @@ fun ProfileScreen(
     activeDocType?.let { docType ->
         InfoDocScreen(
             docType = docType,
+            repository = repository,
             onBack = { activeDocType = null }
         )
     }
@@ -473,7 +467,6 @@ fun ProfileSection(
         Column(
             modifier = Modifier
                 .clip(RoundedCornerShape(12.dp))
-                .border(1.dp, BorderGray, RoundedCornerShape(12.dp))
                 .background(CyberDarkCard)
                 .padding(vertical = 4.dp),
             content = content

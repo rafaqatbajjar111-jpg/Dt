@@ -185,7 +185,6 @@ fun WithdrawScreen(
                         modifier = Modifier
                             .fillMaxWidth()
                             .clip(RoundedCornerShape(12.dp))
-                            .border(1.dp, NeonGreen, RoundedCornerShape(12.dp))
                             .background(CyberDarkCard)
                             .padding(16.dp),
                         verticalAlignment = Alignment.CenterVertically,
@@ -307,7 +306,6 @@ fun WithdrawScreen(
                             modifier = Modifier
                                 .fillMaxWidth(0.9f)
                                 .background(CyberDarkCard)
-                                .border(1.dp, BorderGray, RoundedCornerShape(8.dp))
                         ) {
                             bankList.forEach { bank ->
                                 DropdownMenuItem(
@@ -412,12 +410,7 @@ fun WithdrawScreen(
                                 modifier = Modifier
                                     .weight(1f)
                                     .clip(RoundedCornerShape(8.dp))
-                                    .background(if (isSelected) NeonGreen else Color.Transparent)
-                                    .border(
-                                        1.dp,
-                                        if (isSelected) NeonGreen else BorderGray,
-                                        RoundedCornerShape(8.dp)
-                                    )
+                                    .background(if (isSelected) NeonGreen else CyberDarkCard)
                                     .clickable {
                                         withdrawAmountStr = amount
                                     }
@@ -502,7 +495,6 @@ fun WithdrawScreen(
                         modifier = Modifier
                             .fillMaxWidth()
                             .clip(RoundedCornerShape(10.dp))
-                            .border(1.dp, BorderGray, RoundedCornerShape(10.dp))
                             .background(CyberDarkCard)
                             .padding(12.dp),
                         verticalAlignment = Alignment.CenterVertically,
@@ -592,7 +584,6 @@ fun WithdrawScreen(
                             .align(Alignment.BottomCenter)
                             .fillMaxWidth()
                             .clip(RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp))
-                            .border(1.5.dp, NeonGreen, RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp))
                             .background(CyberDarkCard)
                             .clickable(enabled = false) {} // block click throughs
                     ) {
@@ -618,8 +609,7 @@ fun WithdrawScreen(
                                 modifier = Modifier
                                     .size(72.dp)
                                     .clip(CircleShape)
-                                    .background(NeonGreen.copy(alpha = 0.08f))
-                                    .border(1.dp, NeonGreen.copy(alpha = 0.4f), CircleShape),
+                                    .background(NeonGreen.copy(alpha = 0.08f)),
                                 contentAlignment = Alignment.Center
                             ) {
                                 Icon(
@@ -656,7 +646,6 @@ fun WithdrawScreen(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .clip(RoundedCornerShape(12.dp))
-                                    .border(1.dp, NeonGreen.copy(alpha = 0.3f), RoundedCornerShape(12.dp))
                                     .background(CyberBlack)
                                     .padding(16.dp),
                                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -723,8 +712,7 @@ fun WithdrawScreen(
                                     .fillMaxWidth()
                                     .height(56.dp)
                                     .clip(RoundedCornerShape(28.dp))
-                                    .background(BorderGray)
-                                    .border(1.dp, NeonGreen.copy(alpha = 0.3f), RoundedCornerShape(28.dp)),
+                                    .background(BorderGray),
                                 contentAlignment = Alignment.CenterStart
                             ) {
                                 // Background instruction text helper
