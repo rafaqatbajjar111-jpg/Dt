@@ -276,6 +276,7 @@ fun MainAppScaffold(
                 MainTab.Profile -> {
                     ProfileScreen(
                         repository = repository,
+                        onNavigateToWithdraw = { onTabSelected(MainTab.Withdraw) },
                         onLogout = onLogout
                     )
                 }

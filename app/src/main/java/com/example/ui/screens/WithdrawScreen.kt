@@ -57,12 +57,34 @@ fun WithdrawScreen(
     val totalEarnings by repository.totalEarnings.collectAsState()
     val withdrawals by repository.withdrawals.collectAsState()
 
+    val isPaymentMethodSaved by repository.isPaymentMethodSaved.collectAsState()
+    val savedWithdrawalMethod by repository.savedWithdrawalMethod.collectAsState()
+    val savedAccountHolderName by repository.savedAccountHolderName.collectAsState()
+    val savedBankName by repository.savedBankName.collectAsState()
+    val savedAccountNumber by repository.savedAccountNumber.collectAsState()
+    val savedIfscCode by repository.savedIfscCode.collectAsState()
+    val savedUpiId by repository.savedUpiId.collectAsState()
+
     // Form inputs state
+    var withdrawalMethod by remember { mutableStateOf("BANK") } // "BANK" or "UPI"
     var accountHolderName by remember { mutableStateOf("") }
     var selectedBank by remember { mutableStateOf("Select your bank") }
     var accountNumber by remember { mutableStateOf("") }
     var ifscCode by remember { mutableStateOf("") }
+    var upiId by remember { mutableStateOf("") }
     var withdrawAmountStr by remember { mutableStateOf("") }
+
+    // Preset values if saved
+    LaunchedEffect(isPaymentMethodSaved, savedWithdrawalMethod, savedAccountHolderName, savedBankName, savedAccountNumber, savedIfscCode, savedUpiId) {
+        if (isPaymentMethodSaved) {
+            withdrawalMethod = savedWithdrawalMethod
+            accountHolderName = savedAccountHolderName
+            selectedBank = savedBankName
+            accountNumber = savedAccountNumber
+            ifscCode = savedIfscCode
+            upiId = savedUpiId
+        }
+    }
 
     // Dropdown state
     var bankDropdownExpanded by remember { mutableStateOf(false) }
@@ -182,53 +204,126 @@ fun WithdrawScreen(
                     )
 
                     Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clip(RoundedCornerShape(12.dp))
-                            .background(CyberDarkCard)
-                            .padding(16.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.SpaceBetween
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Box(
-                                modifier = Modifier
-                                    .size(40.dp)
-                                    .clip(CircleShape)
-                                    .background(NeonGreen.copy(alpha = 0.1f)),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Default.AccountBalance,
-                                    contentDescription = null,
-                                    tint = NeonGreen
+                        // Option 1: Bank Withdrawal
+                        Box(
+                            modifier = Modifier
+                                .weight(1f)
+                                .clip(RoundedCornerShape(12.dp))
+                                .background(CyberDarkCard)
+                                .border(
+                                    width = 1.5.dp,
+                                    color = if (withdrawalMethod == "BANK") NeonGreen else Color.Transparent,
+                                    shape = RoundedCornerShape(12.dp)
                                 )
-                            }
-                            Spacer(modifier = Modifier.width(12.dp))
-                            Column {
+                                .clickable(enabled = !isPaymentMethodSaved) { withdrawalMethod = "BANK" }
+                                .padding(12.dp)
+                        ) {
+                            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Box(
+                                        modifier = Modifier
+                                            .size(32.dp)
+                                            .clip(CircleShape)
+                                            .background(NeonGreen.copy(alpha = 0.1f)),
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Default.AccountBalance,
+                                            contentDescription = null,
+                                            tint = NeonGreen,
+                                            modifier = Modifier.size(18.dp)
+                                        )
+                                    }
+                                    if (withdrawalMethod == "BANK") {
+                                        Icon(
+                                            imageVector = Icons.Default.CheckCircle,
+                                            contentDescription = "Selected",
+                                            tint = NeonGreen,
+                                            modifier = Modifier.size(20.dp)
+                                        )
+                                    }
+                                }
                                 Text(
-                                    text = "Bank Withdrawal",
+                                    text = "Bank Info",
                                     color = TextWhite,
                                     fontWeight = FontWeight.Bold,
-                                    fontSize = 15.sp,
+                                    fontSize = 13.sp,
                                     fontFamily = FontFamily.Monospace
                                 )
                                 Text(
-                                    text = "Withdraw to your bank account",
+                                    text = "To bank account",
                                     color = TextGray,
-                                    fontSize = 11.sp,
+                                    fontSize = 10.sp,
                                     fontFamily = FontFamily.Monospace
                                 )
                             }
                         }
 
-                        // Selected checkmark
-                        Icon(
-                            imageVector = Icons.Default.CheckCircle,
-                            contentDescription = "Selected",
-                            tint = NeonGreen,
-                            modifier = Modifier.size(24.dp)
-                        )
+                        // Option 2: UPI Withdrawal
+                        Box(
+                            modifier = Modifier
+                                .weight(1f)
+                                .clip(RoundedCornerShape(12.dp))
+                                .background(CyberDarkCard)
+                                .border(
+                                    width = 1.5.dp,
+                                    color = if (withdrawalMethod == "UPI") NeonGreen else Color.Transparent,
+                                    shape = RoundedCornerShape(12.dp)
+                                )
+                                .clickable(enabled = !isPaymentMethodSaved) { withdrawalMethod = "UPI" }
+                                .padding(12.dp)
+                        ) {
+                            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Box(
+                                        modifier = Modifier
+                                            .size(32.dp)
+                                            .clip(CircleShape)
+                                            .background(NeonPurple.copy(alpha = 0.1f)),
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Default.QrCode,
+                                            contentDescription = null,
+                                            tint = NeonPurpleLight,
+                                            modifier = Modifier.size(18.dp)
+                                        )
+                                    }
+                                    if (withdrawalMethod == "UPI") {
+                                        Icon(
+                                            imageVector = Icons.Default.CheckCircle,
+                                            contentDescription = "Selected",
+                                            tint = NeonGreen,
+                                            modifier = Modifier.size(20.dp)
+                                        )
+                                    }
+                                }
+                                Text(
+                                    text = "UPI Transfer",
+                                    color = TextWhite,
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = 13.sp,
+                                    fontFamily = FontFamily.Monospace
+                                )
+                                Text(
+                                    text = "To any UPI ID",
+                                    color = TextGray,
+                                    fontSize = 10.sp,
+                                    fontFamily = FontFamily.Monospace
+                                )
+                            }
+                        }
                     }
 
                     // Secure Tip Row
@@ -244,7 +339,7 @@ fun WithdrawScreen(
                         )
                         Spacer(modifier = Modifier.width(6.dp))
                         Text(
-                            text = "Your money will be transferred securely to your bank account.",
+                            text = if (withdrawalMethod == "BANK") "Your money will be transferred securely to your bank account." else "Your money will be transferred securely to your UPI ID.",
                             color = TextGray,
                             fontSize = 11.sp,
                             fontFamily = FontFamily.Monospace
@@ -252,116 +347,228 @@ fun WithdrawScreen(
                     }
                 }
 
-                // Bank Details Form Section
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Text(
-                        text = "Bank Details",
-                        color = TextWhite,
-                        fontSize = 14.sp,
-                        fontWeight = FontWeight.Bold,
-                        fontFamily = FontFamily.Monospace
-                    )
-
-                    // Account holder
-                    CyberTextField(
-                        value = accountHolderName,
-                        onValueChange = { accountHolderName = it },
-                        label = "Account Holder Name",
-                        placeholder = "Name as in passbook",
-                        leadingIcon = {
-                            Icon(imageVector = Icons.Default.Person, contentDescription = null, tint = NeonGreen)
-                        }
-                    )
-
-                    // Bank Name Dropdown field
-                    Box(modifier = Modifier.fillMaxWidth()) {
-                        OutlinedTextField(
-                            value = selectedBank,
-                            onValueChange = {},
-                            readOnly = true,
-                            enabled = false, // Tap gesture captured by multiplier
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clickable { bankDropdownExpanded = true },
-                            label = { Text("Bank Name", color = TextGray, fontSize = 13.sp) },
-                            leadingIcon = {
-                                Icon(imageVector = Icons.Default.AccountBalance, contentDescription = null, tint = NeonGreen)
-                            },
-                            trailingIcon = {
-                                Icon(imageVector = Icons.Default.ArrowDropDown, contentDescription = null, tint = TextWhite)
-                            },
-                            shape = RoundedCornerShape(10.dp),
-                            colors = OutlinedTextFieldDefaults.colors(
-                                disabledTextColor = if (selectedBank == "Select your bank") TextGray else TextWhite,
-                                disabledBorderColor = BorderGray,
-                                disabledLabelColor = TextGray,
-                                disabledLeadingIconColor = NeonGreen,
-                                disabledTrailingIconColor = TextWhite
-                            )
+                // Conditional Details Form Section (Bank vs UPI)
+                if (withdrawalMethod == "BANK") {
+                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Text(
+                            text = "Bank Details",
+                            color = TextWhite,
+                            fontSize = 14.sp,
+                            fontWeight = FontWeight.Bold,
+                            fontFamily = FontFamily.Monospace
                         )
 
-                        DropdownMenu(
-                            expanded = bankDropdownExpanded,
-                            onDismissRequest = { bankDropdownExpanded = false },
-                            modifier = Modifier
-                                .fillMaxWidth(0.9f)
-                                .background(CyberDarkCard)
-                        ) {
-                            bankList.forEach { bank ->
-                                DropdownMenuItem(
-                                    text = {
-                                        Text(
-                                            text = bank,
-                                            color = TextWhite,
-                                            fontFamily = FontFamily.Monospace,
-                                            fontSize = 14.sp
-                                        )
-                                    },
-                                    onClick = {
-                                        selectedBank = bank
-                                        bankDropdownExpanded = false
+                        // Account holder
+                        CyberTextField(
+                            value = accountHolderName,
+                            onValueChange = { accountHolderName = it },
+                            label = "Account Holder Name",
+                            placeholder = "Name as in passbook",
+                            readOnly = isPaymentMethodSaved,
+                            leadingIcon = {
+                                Icon(imageVector = Icons.Default.Person, contentDescription = null, tint = NeonGreen)
+                            }
+                        )
+
+                        // Bank Name Dropdown field
+                        Box(modifier = Modifier.fillMaxWidth()) {
+                            OutlinedTextField(
+                                value = selectedBank,
+                                onValueChange = {},
+                                readOnly = true,
+                                enabled = false, // Tap gesture captured by multiplier
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clickable(enabled = !isPaymentMethodSaved) { bankDropdownExpanded = true },
+                                label = { Text("Bank Name", color = TextGray, fontSize = 13.sp) },
+                                leadingIcon = {
+                                    Icon(imageVector = Icons.Default.AccountBalance, contentDescription = null, tint = NeonGreen)
+                                },
+                                trailingIcon = {
+                                    if (!isPaymentMethodSaved) {
+                                        Icon(imageVector = Icons.Default.ArrowDropDown, contentDescription = null, tint = TextWhite)
+                                    } else {
+                                        Icon(imageVector = Icons.Default.Lock, contentDescription = "Locked", tint = NeonGreen, modifier = Modifier.size(16.dp))
                                     }
+                                },
+                                shape = RoundedCornerShape(10.dp),
+                                colors = OutlinedTextFieldDefaults.colors(
+                                    disabledTextColor = if (selectedBank == "Select your bank") TextGray else TextWhite,
+                                    disabledBorderColor = BorderGray,
+                                    disabledLabelColor = TextGray,
+                                    disabledLeadingIconColor = NeonGreen,
+                                    disabledTrailingIconColor = if (isPaymentMethodSaved) NeonGreen else TextWhite
+                                )
+                            )
+
+                            if (!isPaymentMethodSaved) {
+                                DropdownMenu(
+                                    expanded = bankDropdownExpanded,
+                                    onDismissRequest = { bankDropdownExpanded = false },
+                                    modifier = Modifier
+                                        .fillMaxWidth(0.9f)
+                                        .background(CyberDarkCard)
+                                ) {
+                                    bankList.forEach { bank ->
+                                        DropdownMenuItem(
+                                            text = {
+                                                Text(
+                                                    text = bank,
+                                                    color = TextWhite,
+                                                    fontFamily = FontFamily.Monospace,
+                                                    fontSize = 14.sp
+                                                )
+                                            },
+                                            onClick = {
+                                                selectedBank = bank
+                                                bankDropdownExpanded = false
+                                            }
+                                        )
+                                    }
+                                }
+                            }
+                        }
+
+                        // Account number
+                        CyberTextField(
+                            value = accountNumber,
+                            onValueChange = { accountNumber = it },
+                            label = "Account Number",
+                            placeholder = "Enter complete ledger number",
+                            readOnly = isPaymentMethodSaved,
+                            leadingIcon = {
+                                Icon(imageVector = Icons.Default.CreditCard, contentDescription = null, tint = NeonGreen)
+                            }
+                        )
+
+                        // IFSC Code with "Find IFSC" link
+                        Box(modifier = Modifier.fillMaxWidth()) {
+                            CyberTextField(
+                                value = ifscCode,
+                                onValueChange = { ifscCode = it.uppercase() },
+                                label = "IFSC Code",
+                                placeholder = "HDFC0XXXXXX",
+                                readOnly = isPaymentMethodSaved,
+                                leadingIcon = {
+                                    Icon(imageVector = Icons.Default.VerifiedUser, contentDescription = null, tint = NeonGreen)
+                                }
+                            )
+
+                            // Float IFSC helper link on the right of the input
+                            if (!isPaymentMethodSaved) {
+                                Text(
+                                    text = "Find IFSC",
+                                    color = NeonGreen,
+                                    fontSize = 12.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    fontFamily = FontFamily.Monospace,
+                                    modifier = Modifier
+                                        .align(Alignment.CenterEnd)
+                                        .padding(end = 12.dp, top = 8.dp)
+                                        .clickable {
+                                            Toast.makeText(context, "Redirecting to central IFSC databases.", Toast.LENGTH_SHORT).show()
+                                        }
                                 )
                             }
                         }
                     }
+                } else {
+                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Text(
+                            text = "UPI Details",
+                            color = TextWhite,
+                            fontSize = 14.sp,
+                            fontWeight = FontWeight.Bold,
+                            fontFamily = FontFamily.Monospace
+                        )
 
-                    // Account number
-                    CyberTextField(
-                        value = accountNumber,
-                        onValueChange = { accountNumber = it },
-                        label = "Account Number",
-                        placeholder = "Enter complete ledger number",
-                        leadingIcon = {
-                            Icon(imageVector = Icons.Default.CreditCard, contentDescription = null, tint = NeonGreen)
-                        }
-                    )
-
-                    // IFSC Code with "Find IFSC" link
-                    Box(modifier = Modifier.fillMaxWidth()) {
+                        // Account holder / UPI Name
                         CyberTextField(
-                            value = ifscCode,
-                            onValueChange = { ifscCode = it.uppercase() },
-                            label = "IFSC Code",
-                            placeholder = "HDFC0XXXXXX",
+                            value = accountHolderName,
+                            onValueChange = { accountHolderName = it },
+                            label = "UPI Account Name",
+                            placeholder = "Name as in UPI account",
+                            readOnly = isPaymentMethodSaved,
                             leadingIcon = {
-                                Icon(imageVector = Icons.Default.VerifiedUser, contentDescription = null, tint = NeonGreen)
+                                Icon(imageVector = Icons.Default.Person, contentDescription = null, tint = NeonGreen)
                             }
                         )
 
-                        // Float IFSC helper link on the right of the input
-                        Text(
-                            text = "Find IFSC",
-                            color = NeonGreen,
-                            fontSize = 12.sp,
-                            fontWeight = FontWeight.Bold,
-                            fontFamily = FontFamily.Monospace,
-                            modifier = Modifier
-                                .align(Alignment.CenterEnd)
-                                .padding(end = 12.dp, top = 8.dp)
-                                .clickable {
-                                    Toast.makeText(context, "Redirecting to central IFSC databases.", Toast.LENGTH_SHORT).show()
+                        // UPI ID
+                        CyberTextField(
+                            value = upiId,
+                            onValueChange = { upiId = it },
+                            label = "UPI ID",
+                            placeholder = "username@bank or phone@upi",
+                            readOnly = isPaymentMethodSaved,
+                            leadingIcon = {
+                                Icon(imageVector = Icons.Default.QrCode, contentDescription = null, tint = NeonPurpleLight)
+                            }
+                        )
+                    }
+                }
+
+                // One-Time Save Button / Locked State Badge Indicator
+                Spacer(modifier = Modifier.height(4.dp))
+                if (!isPaymentMethodSaved) {
+                    CyberButton(
+                        text = "Save Payment Method (One-Time)",
+                        onClick = {
+                            if (withdrawalMethod == "BANK") {
+                                if (accountHolderName.isBlank() || selectedBank == "Select your bank" || accountNumber.isBlank() || ifscCode.isBlank()) {
+                                    Toast.makeText(context, "Please configure your bank details completely first.", Toast.LENGTH_SHORT).show()
+                                } else {
+                                    repository.savePaymentMethod(
+                                        method = "BANK",
+                                        holderName = accountHolderName,
+                                        bankName = selectedBank,
+                                        accountNo = accountNumber,
+                                        ifsc = ifscCode,
+                                        upiId = ""
+                                    )
+                                    Toast.makeText(context, "Payment Method saved and locked successfully!", Toast.LENGTH_SHORT).show()
                                 }
+                            } else {
+                                if (accountHolderName.isBlank() || upiId.isBlank() || !upiId.contains("@")) {
+                                    Toast.makeText(context, "Please enter a valid UPI Account Name and UPI ID.", Toast.LENGTH_SHORT).show()
+                                } else {
+                                    repository.savePaymentMethod(
+                                        method = "UPI",
+                                        holderName = accountHolderName,
+                                        bankName = "",
+                                        accountNo = "",
+                                        ifsc = "",
+                                        upiId = upiId
+                                    )
+                                    Toast.makeText(context, "Payment Method saved and locked successfully!", Toast.LENGTH_SHORT).show()
+                                }
+                            }
+                        },
+                        backgroundColor = NeonGreen
+                    )
+                } else {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(10.dp))
+                            .background(NeonGreen.copy(alpha = 0.08f))
+                            .border(1.dp, NeonGreen.copy(alpha = 0.25f), RoundedCornerShape(10.dp))
+                            .padding(12.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Lock,
+                            contentDescription = "Locked",
+                            tint = NeonGreen,
+                            modifier = Modifier.size(16.dp)
+                        )
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text(
+                            text = "Payment details locked permanently for secure transfers.",
+                            color = NeonGreen,
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.Bold,
+                            fontFamily = FontFamily.Monospace
                         )
                     }
                 }
@@ -450,11 +657,27 @@ fun WithdrawScreen(
                 CyberButton(
                     text = "Withdraw Now →",
                     onClick = {
+                        // Check if payment method is saved first
+                        if (!isPaymentMethodSaved) {
+                            Toast.makeText(context, "Please save your payment method first to proceed.", Toast.LENGTH_LONG).show()
+                            return@CyberButton
+                        }
+
                         // Validation
                         val amt = withdrawAmountStr.toDoubleOrNull()
-                        if (accountHolderName.isBlank() || selectedBank == "Select your bank" || accountNumber.isBlank() || ifscCode.isBlank()) {
-                            Toast.makeText(context, "Please configure your bank details completely first.", Toast.LENGTH_SHORT).show()
-                        } else if (amt == null || amt < 10) {
+                        if (withdrawalMethod == "BANK") {
+                            if (accountHolderName.isBlank() || selectedBank == "Select your bank" || accountNumber.isBlank() || ifscCode.isBlank()) {
+                                Toast.makeText(context, "Please configure your bank details completely first.", Toast.LENGTH_SHORT).show()
+                                return@CyberButton
+                            }
+                        } else {
+                            if (accountHolderName.isBlank() || upiId.isBlank() || !upiId.contains("@")) {
+                                Toast.makeText(context, "Please enter a valid UPI ID (e.g. name@upi).", Toast.LENGTH_SHORT).show()
+                                return@CyberButton
+                            }
+                        }
+
+                        if (amt == null || amt < 10) {
                             Toast.makeText(context, "Minimum withdrawal limit is ₹10.", Toast.LENGTH_SHORT).show()
                         } else if (amt > availableBalance) {
                             Toast.makeText(context, "Inadequate balance. Max withdrawable is ₹${String.format(Locale.US, "%.2f", availableBalance)}.", Toast.LENGTH_SHORT).show()
@@ -715,6 +938,21 @@ fun WithdrawScreen(
                                     .background(BorderGray),
                                 contentAlignment = Alignment.CenterStart
                             ) {
+                                // Progressive fill track that follows the slider thumb
+                                Box(
+                                    modifier = Modifier
+                                        .fillMaxHeight()
+                                        .width(dragOffsetDp + 24.dp)
+                                        .background(
+                                            Brush.horizontalGradient(
+                                                colors = listOf(
+                                                    NeonGreen.copy(alpha = 0.15f),
+                                                    NeonGreen.copy(alpha = 0.6f)
+                                                )
+                                            )
+                                        )
+                                )
+
                                 // Background instruction text helper
                                 Box(
                                     modifier = Modifier.fillMaxSize(),
@@ -749,9 +987,10 @@ fun WithdrawScreen(
                                                             
                                                             // Trigger success withdrawal
                                                             val amountVal = withdrawAmountStr.toDoubleOrNull() ?: 100.0
-                                                            repository.triggerVerifyHumanSuccess(amountVal, selectedBank)
+                                                            val bName = if (withdrawalMethod == "BANK") selectedBank else "UPI ($upiId)"
+                                                            repository.triggerVerifyHumanSuccess(amountVal, bName)
                                                             
-                                                            Toast.makeText(context, "Slide Confirmed! Human verification complete. Withdrawal successful!", Toast.LENGTH_LONG).show()
+                                                            Toast.makeText(context, "Slide Confirmed! Human verification complete. Withdrawal initiated successfully!", Toast.LENGTH_LONG).show()
                                                             withdrawAmountStr = ""
                                                         } else {
                                                             // Quick reset spring

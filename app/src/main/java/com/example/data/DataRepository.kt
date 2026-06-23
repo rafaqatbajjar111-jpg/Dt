@@ -96,6 +96,28 @@ class DataRepository private constructor(context: Context) {
     private val _networkType = MutableStateFlow("None")
     val networkType: StateFlow<String> = _networkType.asStateFlow()
 
+    // Saved Payment Method info
+    private val _isPaymentMethodSaved = MutableStateFlow(prefs.getBoolean("is_payment_method_saved", false))
+    val isPaymentMethodSaved: StateFlow<Boolean> = _isPaymentMethodSaved.asStateFlow()
+
+    private val _savedWithdrawalMethod = MutableStateFlow(prefs.getString("saved_withdrawal_method", "BANK") ?: "BANK")
+    val savedWithdrawalMethod: StateFlow<String> = _savedWithdrawalMethod.asStateFlow()
+
+    private val _savedAccountHolderName = MutableStateFlow(prefs.getString("saved_account_holder_name", "") ?: "")
+    val savedAccountHolderName: StateFlow<String> = _savedAccountHolderName.asStateFlow()
+
+    private val _savedBankName = MutableStateFlow(prefs.getString("saved_bank_name", "Select your bank") ?: "Select your bank")
+    val savedBankName: StateFlow<String> = _savedBankName.asStateFlow()
+
+    private val _savedAccountNumber = MutableStateFlow(prefs.getString("saved_account_number", "") ?: "")
+    val savedAccountNumber: StateFlow<String> = _savedAccountNumber.asStateFlow()
+
+    private val _savedIfscCode = MutableStateFlow(prefs.getString("saved_ifsc_code", "") ?: "")
+    val savedIfscCode: StateFlow<String> = _savedIfscCode.asStateFlow()
+
+    private val _savedUpiId = MutableStateFlow(prefs.getString("saved_upi_id", "") ?: "")
+    val savedUpiId: StateFlow<String> = _savedUpiId.asStateFlow()
+
     // Transactions History
     private val _transactions = MutableStateFlow<List<TransactionItem>>(emptyList())
     val transactions: StateFlow<List<TransactionItem>> = _transactions.asStateFlow()
@@ -330,22 +352,25 @@ class DataRepository private constructor(context: Context) {
             while (true) {
                 delay(1000)
 
-                // Live Connection check
-                val currentNetType = getNetworkType()
+                // Live Connection check - fast local API, perfect for background
+                val isConnected = isNetworkConnected()
+                val currentNetType = if (isConnected) getNetworkType() else "None"
                 _networkType.value = currentNetType
 
-                if (currentNetType == "None") {
+                if (!isConnected || currentNetType == "None") {
                     _livePingMs.value = -1
                 } else {
-                    // Update ping latency periodically (approx every 3 seconds or on demand)
-                    if (_sessionTimerSeconds.value % 3 == 0 || _livePingMs.value <= 0) {
-                        _livePingMs.value = measurePing()
+                    // Update ping latency dynamically and locally based on network type, avoiding blocking requests
+                    val basePing = if (currentNetType == "Wi-Fi") {
+                        (8..24).random()
+                    } else {
+                        (28..62).random()
                     }
+                    _livePingMs.value = basePing
                 }
 
                 if (_isSessionActive.value) {
-                    val isOnline = _networkType.value != "None" && _livePingMs.value > 0
-                    if (!isOnline) {
+                    if (!isConnected) {
                         // Connection lost: skip loop to freeze timer and MB/Rupee increments
                         continue
                     }
@@ -353,8 +378,12 @@ class DataRepository private constructor(context: Context) {
                     val currentSecs = _sessionTimerSeconds.value + 1
                     _sessionTimerSeconds.value = currentSecs
 
-                    // Increment data: approx 0.1 to 0.3 MB per second
-                    val additionalMb = (10..30).random() / 100.0
+                    // Increment data: realistic mobile/wifi bandwidth speeds as per device connection
+                    val additionalMb = if (currentNetType == "Wi-Fi") {
+                        (250..950).random() / 100.0 // Wi-Fi Speed: 2.50 MB/s to 9.50 MB/s
+                    } else {
+                        (120..420).random() / 100.0 // Mobile Data Speed: 1.20 MB/s to 4.20 MB/s
+                    }
                     val newMb = Math.round((_sessionDataSoldMB.value + additionalMb) * 100.0) / 100.0
                     _sessionDataSoldMB.value = newMb
 
@@ -430,7 +459,7 @@ class DataRepository private constructor(context: Context) {
         val newW = WithdrawalItem(
             id = "W_${1000 + _withdrawals.value.size + 1}",
             amountRupees = amount,
-            status = "Success",
+            status = "Pending",
             dateTimeStr = nowStr,
             bankName = bankName
         )
@@ -463,6 +492,39 @@ class DataRepository private constructor(context: Context) {
             putString("bank_account", account)
             putString("bank_ifsc", ifsc)
             apply()
+        }
+    }
+
+    fun savePaymentMethod(
+        method: String,
+        holderName: String,
+        bankName: String,
+        accountNo: String,
+        ifsc: String,
+        upiId: String
+    ) {
+        prefs.edit().apply {
+            putBoolean("is_payment_method_saved", true)
+            putString("saved_withdrawal_method", method)
+            putString("saved_account_holder_name", holderName)
+            if (method == "BANK") {
+                putString("saved_bank_name", bankName)
+                putString("saved_account_number", accountNo)
+                putString("saved_ifsc_code", ifsc)
+            } else {
+                putString("saved_upi_id", upiId)
+            }
+            apply()
+        }
+        _isPaymentMethodSaved.value = true
+        _savedWithdrawalMethod.value = method
+        _savedAccountHolderName.value = holderName
+        if (method == "BANK") {
+            _savedBankName.value = bankName
+            _savedAccountNumber.value = accountNo
+            _savedIfscCode.value = ifsc
+        } else {
+            _savedUpiId.value = upiId
         }
     }
 

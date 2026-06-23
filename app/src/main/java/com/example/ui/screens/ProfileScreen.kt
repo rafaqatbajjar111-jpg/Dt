@@ -32,6 +32,7 @@ import java.util.Locale
 @Composable
 fun ProfileScreen(
     repository: DataRepository,
+    onNavigateToWithdraw: () -> Unit,
     onLogout: () -> Unit
 ) {
     val context = LocalContext.current
@@ -315,7 +316,7 @@ fun ProfileScreen(
                     icon = Icons.Default.Download,
                     title = "Withdrawal",
                     subtitle = "Withdraw your earnings",
-                    onClick = { Toast.makeText(context, "Redirecting to Withdrawal tab.", Toast.LENGTH_SHORT).show() }
+                    onClick = onNavigateToWithdraw
                 )
             }
 

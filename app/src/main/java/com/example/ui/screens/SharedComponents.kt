@@ -76,7 +76,8 @@ fun CyberTextField(
     trailingIcon: @Composable (() -> Unit)? = null,
     keyboardType: KeyboardType = KeyboardType.Text,
     isPassword: Boolean = false,
-    focusedBorderColor: Color = NeonGreen
+    focusedBorderColor: Color = NeonGreen,
+    readOnly: Boolean = false
 ) {
     var passwordVisible by remember { mutableStateOf(false) }
 
@@ -86,6 +87,7 @@ fun CyberTextField(
         modifier = modifier
             .fillMaxWidth()
             .background(Color.Transparent),
+        readOnly = readOnly,
         label = { Text(label, color = TextGray, fontSize = 13.sp) },
         placeholder = { Text(placeholder, color = TextGray.copy(alpha = 0.5f), fontSize = 14.sp) },
         leadingIcon = leadingIcon,
